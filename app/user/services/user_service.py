@@ -8,44 +8,39 @@ from app.user.jwt.token_helper import create_access_token
 
 
 
+def signup_service(u:UserModel,session:Session):
+    if not u.email.__contains__("@"):
+        raise HTTPException(status_code=400, detail="Invalid Email address")
 
+    encoded_password = password_encode(u.password)
+    new_user = UserModel(
+        email=u.email,
+        password=encoded_password
+    )
 
-def signup_service(u:UserModel):
-    with Session(engine) as session:
-        if not u.email.__contains__("@"):
-            raise HTTPException(status_code=400, detail="Invalid Email address")
-
-        encoded_password=password_encode(u.password)
-        new_user = UserModel(
-            email=u.email,
-            password=encoded_password
-        )
-
-        session.add(new_user)
-        session.commit()
-        session.refresh(new_user)
-        return new_user
+    session.add(new_user)
+    session.commit()
+    session.refresh(new_user)
+    return new_user
 
 
 
 
-def login_service(u:UserModel):
-    with Session(engine) as session:
 
-        user = session.exec(
-            select(UserModel).where(UserModel.email == u.email)
-        ).first()
+def login_service(u:UserModel,session:Session):
+    user = session.exec(
+        select(UserModel).where(UserModel.email == u.email)
+    ).first()
+
+    if not user:
+        raise HTTPException(status_code=400, detail="Invalid Email address")
+
+    is_valid = is_valid_password(u.password, user.password)
+    if not is_valid:
+        raise HTTPException(status_code=400, detail="Invalid Password")
+
+    access_token = create_access_token(user.email)
+
+    return {"access_token": access_token, "token_type": "bearer"}
 
 
-        if not user:
-            raise HTTPException(status_code=400, detail="Invalid Email address")
-
-
-        is_valid=is_valid_password(u.password,user.password)
-        if not is_valid:
-            raise HTTPException(status_code=400, detail="Invalid Password")
-
-
-        access_token = create_access_token(user.email)
-
-        return {"access_token": access_token,"token_type":"bearer"}

@@ -4,9 +4,7 @@ from pydantic import EmailStr
 import jwt
 from jwt.exceptions import InvalidTokenError
 
-SECRET_KEY = "change-this-to-a-long-random-secret-key"
-ALGORITHM = "HS256"
-
+from app.core.user_checker import SECRET_KEY, ALGORITHM
 
 
 
